@@ -29,6 +29,7 @@
             <th>Nome</th>
             <th>Telefone</th>
             <th>email</th>
+            <th>Ações</th>
         </tr>
     </thead>
     <tbody>
@@ -39,6 +40,7 @@
                 <td>@cliente.nome</td>
                 <td>@cliente.telefone</td>
                 <td>@cliente.email</td>
+                <td><button class="btn btn-outline-danger" @onclick="() => ExcluirCliente(cliente.id)">Excluir</button></td>
             </tr>
         }
 
@@ -61,6 +63,8 @@
 
         //salvar no banco
         SalvarNoBanco(nome, email, telefone);
+        ListarClientes();
+        LimparCampos();
     }
 
     void SalvarNoBanco(string nome, string email, string telefone)
@@ -104,6 +108,8 @@
 
         using MySqlDataReader reader = cmd.ExecuteReader();
 
+        Lista.Clear();
+
         while (reader.Read())
         {
             Cliente cliente = new Cliente();
@@ -117,9 +123,32 @@
         }
     }
 
-    protected override void OnInitialized()
+    void ExcluirCliente(int id)
     {
+        string conexao = "server=localhost;database=cadastro_cliente;user=root;password=root";
+
+        using MySqlConnection conn = new MySqlConnection(conexao);
+        conn.Open();
+
+        string sql = "SELECT * FROM CLIENTE";
+
+        using MySqlCommand cmd = new MySqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@id", id);
+
+        cmd.ExecuteNonQuery();
+
         ListarClientes();
     }
 
+   /* protected override void OnInitialized()
+    {
+        ListarClientes();
+    }  */
+
+    void LimparCampos()
+    {
+        nome = "";
+        telefone = "";
+        email = "";
+    }
 }
