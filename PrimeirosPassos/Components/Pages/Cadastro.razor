@@ -1,7 +1,7 @@
 ﻿@using MySql.Data.MySqlClient
-@page "/cadastrar"
+@page "/"
 
-<h1>Cadastro de Cliente</h1>
+<h1>@titulo</h1>
 
 <label>Nome</label>
 <br />
@@ -16,7 +16,8 @@
 <input type="text" class="form-control w-25" @bind="telefone" />
 <br />
 
-<button class="btn btn-outline-primary" @onclick="Cadastrar">Cadastrar</button>
+<button class="btn btn-outline-primary" @onclick="Cadastrar">@btnCadasrar</button>
+<button class="btn btn-outline-secondary" @onclick="Cancelar">Cancelar</button>
 <br />
 <p>Mensagem: @mensagem</p>
 
@@ -40,7 +41,11 @@
                 <td>@cliente.nome</td>
                 <td>@cliente.telefone</td>
                 <td>@cliente.email</td>
-                <td><button class="btn btn-outline-danger" @onclick="() => ExcluirCliente(cliente.id)">Excluir</button></td>
+                <td>
+                    <button class="btn btn-outline-danger" @onclick="() => ExcluirCliente(cliente.id)">Excluir</button>
+                    <button class="btn btn-outline-warning" @onclick="() => AlterarCliente(cliente.id)">Alterar</button>
+                </td>
+                
             </tr>
         }
 
@@ -48,21 +53,36 @@
 </table>
 
 @code {
-
+    int id;
     string nome;
     string email;
     string telefone;
     string mensagem;
+    string btnCadasrar = "Cadastrar";
+    string isVisibleBtnCancelar = "invisible";
+    string titulo = "Cadastro de Cliente";
+
 
     List<Cliente> Lista = new List<Cliente>();
     //Cliente cliente1 = new Cliente();
 
+    protected override void OnInitialized()
+    {
+        ListarClientes();
+    }
+
     void Cadastrar()
     {
-        // mensagem = "botao funcionando";
+        if (btnCadasrar == "Cadastrar")
+        {
+            SalvarNoBanco(nome, email, telefone);
+        }
 
-        //salvar no banco
-        SalvarNoBanco(nome, email, telefone);
+        else
+        {
+            AlterarNoBanco(id, nome, email, telefone);
+        }
+
         ListarClientes();
         LimparCampos();
     }
@@ -84,6 +104,26 @@
         cmd.ExecuteNonQuery();
 
         mensagem = "cliente cadastrado";
+    }
+
+    void AlterarNoBanco(int id, string nome, string email, string telefone)
+    {
+        string conexao = "server=localhost;database=cadastro_cliente;user=root;password=root";
+
+        using MySqlConnection conn = new MySqlConnection(conexao);
+        conn.Open();
+
+        string sql = "UPDATE CLIENTE SET NOME = @nome, EMAIL = @email, TELEFONE = @telefone WHERE ID = @id";
+
+        using MySqlCommand cmd = new MySqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@id", id);
+        cmd.Parameters.AddWithValue("@nome", nome);
+        cmd.Parameters.AddWithValue("@email", email);
+        cmd.Parameters.AddWithValue("@telefone", telefone);
+
+        cmd.ExecuteNonQuery();
+
+        mensagem = "cliente Alterado";
     }
 
     public class Cliente()
@@ -140,6 +180,35 @@
         ListarClientes();
     }
 
+    void AlterarCliente(int id)
+    {
+        this.id = id;
+
+        string conexao = "server=localhost;database=cadastro_cliente;user=root;password=root";
+
+        using MySqlConnection conn = new MySqlConnection(conexao);
+        conn.Open();
+
+        string sql = "SELECT * FROM CLIENTE WHERE ID= @id";
+
+        using MySqlCommand cmd = new MySqlCommand(sql, conn);
+        cmd.Parameters.AddWithValue("@id",id);
+
+        using MySqlDataReader reader = cmd.ExecuteReader();
+
+        if (reader.Read())
+        {
+            nome = reader.GetString("nome");
+            email = reader.GetString("email");
+            telefone = reader.GetString("telefone");
+
+        }
+
+        titulo = "Alterar Cliente";
+        btnCadasrar = "Alterar";
+
+    }
+
    /* protected override void OnInitialized()
     {
         ListarClientes();
@@ -147,8 +216,15 @@
 
     void LimparCampos()
     {
-        nome = "";
-        telefone = "";
-        email = "";
+    nome = "";
+    telefone = "";
+    email = "";
     }
+
+    void Cancelar()
+        {
+    LimparCampos();
+    isVisibleBtnCancelar = "invisible";
+    titulo = "Cadastro de Cliente";
+        }
 }
